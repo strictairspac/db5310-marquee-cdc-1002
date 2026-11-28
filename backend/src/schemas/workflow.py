@@ -15,3 +15,13 @@ class CaseForm(BaseModel):
 
 class ReviewForm(BaseModel):
     note: str = Field(min_length=1, max_length=500)
+
+
+class SegmentLine(BaseModel):
+    line: int
+    event: dict[str, Any]
+
+
+class SegmentForm(BaseModel):
+    total_lines: int
+    lines: list[SegmentLine] = Field(min_length=1, max_length=1000)

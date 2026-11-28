@@ -46,6 +46,15 @@ def make_case(title, payload, actor):
         return found(conn, cases, case_id)
 
 
+def wake_worker():
+    try:
+        cache.lpush('worker:wake', 'queued')
+        cache.ltrim('worker:wake', 0, 99)
+    except Exception:
+        # The durable database queue is polled even if Redis is temporarily unavailable.
+        pass
+
+
 def enqueue(case_id, actor):
     with engine.begin() as conn:
         found(conn, cases, case_id)
@@ -53,12 +62,7 @@ def enqueue(case_id, actor):
                               owner=actor, created_at=utc_time())).inserted_primary_key[0]
         log(conn, actor, 'enqueue', run_id)
         result = found(conn, runs, run_id)
-    try:
-        cache.lpush('worker:wake', 'queued')
-        cache.ltrim('worker:wake', 0, 99)
-    except Exception:
-        # The durable database queue is polled even if Redis is temporarily unavailable.
-        pass
+    wake_worker()
     return result
 
 

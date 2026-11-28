@@ -96,6 +96,20 @@ def _content(row, operation, label):
         raise ValueError(f'{label}的牌面内容包含无效的 Unicode 字符') from None
 
 
+def check_event(row, streams, label):
+    stream = _identifier(row, 'stream', label)
+    if stream not in streams:
+        raise ValueError(f'{label}的流 {stream} 缺少起始位点')
+    _identifier(row, 'event_id', label)
+    _identifier(row, 'sign_id', label)
+    _number(row, 'batch', 1, label)
+    _number(row, 'sequence', 1, label)
+    operation = row.get('operation')
+    if operation not in ('put', 'delete'):
+        raise ValueError(f'{label}的动作须为 put 或 delete')
+    _content(row, operation, label)
+
+
 def validate(payload):
     if not isinstance(payload, dict):
         raise ValueError('回放输入需为对象')
@@ -123,18 +137,7 @@ def validate(payload):
         sign_keys.add((stream, sign_id))
 
     for index, row in enumerate(_rows(payload, 'events', 1000), 1):
-        label = f'到货事件第 {index} 行'
-        stream = _identifier(row, 'stream', label)
-        if stream not in offsets:
-            raise ValueError(f'{label}的流 {stream} 缺少起始位点')
-        _identifier(row, 'event_id', label)
-        _identifier(row, 'sign_id', label)
-        _number(row, 'batch', 1, label)
-        _number(row, 'sequence', 1, label)
-        operation = row.get('operation')
-        if operation not in ('put', 'delete'):
-            raise ValueError(f'{label}的动作须为 put 或 delete')
-        _content(row, operation, label)
+        check_event(row, offsets, f'到货事件第 {index} 行')
 
 
 def _stage(conn, event, offset):

@@ -4,8 +4,8 @@ from sqlalchemy import text
 from src.config.settings import cache, engine
 from src.controllers.workflow import download
 from src.models.tables import audit, cases, evidence, runs
-from src.schemas.workflow import CaseForm, LoginForm, ReviewForm
-from src.services import domain, workflow
+from src.schemas.workflow import CaseForm, LoginForm, ReviewForm, SegmentForm
+from src.services import arrival, domain, workflow
 from src.services.security import current_user, login, operator, reviewer
 
 router = APIRouter()
@@ -47,6 +47,22 @@ def list_runs(_=Depends(current_user)):
 @router.post('/cases/{case_id}/runs', status_code=202)
 def start_run(case_id: int, actor=Depends(operator)):
     return workflow.enqueue(case_id, actor)
+
+
+@router.post('/cases/{case_id}/segments', status_code=201)
+def receive_segment(case_id: int, form: SegmentForm, actor=Depends(operator)):
+    return arrival.receive_segment(case_id, form.total_lines,
+                                   [line.model_dump() for line in form.lines], actor)
+
+
+@router.post('/cases/{case_id}/seal')
+def seal_arrival(case_id: int, actor=Depends(operator)):
+    return arrival.seal(case_id, actor)
+
+
+@router.get('/cases/{case_id}/arrival')
+def arrival_status(case_id: int, _=Depends(current_user)):
+    return arrival.status(case_id)
 
 
 @router.get('/evidence')
